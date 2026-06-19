@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Canasta">
+<title>Canasta Score Sheet</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --border: #d0cec8;
+    --border-strong: #a09e98;
+    --text: #1a1917;
+    --text-muted: #6b6960;
+    --green: #1a6b3c;
+    --red: #b03030;
+    --blue: #1a4f8a;
+    --blue-bg: #e8f0fa;
+    --gold: #7a5c10;
+    --gold-bg: #fdf3d8;
+    --label-bg: #f0ede8;
+    --dealer-bg: #ede9e2;
+    --neg-bg: #fff0f0;
+    --radius: 10px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    height: 46px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  header h1 { font-size: 16px; font-weight: 600; color: var(--text); }
+  main { padding: 0.5rem 0.4rem 7rem; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    table-layout: fixed;
+  }
+  col.col-label  { width: 42px; }
+  col.col-we     { width: 80px; }
+  col.col-they   { width: 80px; }
+  col.col-dealer { width: 42px; }
+
+  thead th {
+    padding: 6px 2px;
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text-muted);
+    background: var(--label-bg);
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+  }
+  thead th.th-we {
+    border-left: 2px solid var(--border-strong);
+    border-right: 2px solid var(--border-strong);
+  }
+  tbody tr { border-top: 1px solid var(--border); }
+  tbody tr:first-child { border-top: none; }
+  .set-top td { border-top: 2px solid var(--border-strong); }
+  td { padding: 0; vertical-align: middle; }
+  td.we-col {
+    border-left: 2px solid var(--border-strong);
+    border-right: 2px solid var(--border-strong);
+  }
+  .row-label {
+    font-size: 11px; color: var(--text-muted);
+    padding: 0 0 0 4px; height: 36px;
+    display: flex; align-items: center;
+  }
+  .input-wrap {
+    display: flex; align-items: center;
+    height: 36px; padding: 0 2px; gap: 2px;
+  }
+  .sign-btn {
+    flex: 0 0 20px; height: 22px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--label-bg);
+    font-size: 13px; font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0; line-height: 1;
+  }
+  .sign-btn:active { background: var(--neg-bg); color: var(--red); }
+  .sign-btn.is-neg { background: var(--neg-bg); color: var(--red); border-color: #f0b0b0; }
+  input[type=number] {
+    flex: 1; min-width: 0; height: 30px;
+    border: none; background: transparent;
+    text-align: center; font-size: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+    color: var(--text);
+    -moz-appearance: textfield;
+    -webkit-appearance: none; appearance: none;
+    padding: 0; outline: none;
+  }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number]:focus { background: var(--blue-bg); border-radius: 3px; }
+  input[type=number].is-neg { color: var(--red); }
+  .total-row td { background: var(--label-bg); }
+  .total-val {
+    font-size: 13px; font-weight: 600;
+    text-align: center; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .zero { color: var(--text-muted); }
+  .dealer-cell {
+    font-size: 10px; font-weight: 500;
+    color: var(--text-muted);
+    background: var(--dealer-bg);
+    text-align: center;
+    border-left: 1px solid var(--border);
+    height: 108px; vertical-align: middle;
+    padding: 2px 1px; line-height: 1.3;
+  }
+  .footer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 0.6rem 0.75rem;
+    padding-bottom: calc(0.6rem + env(safe-area-inset-bottom));
+  }
+  .add-btn {
+    display: block; width: 100%; padding: 11px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 14px; font-weight: 500;
+    color: var(--blue); cursor: pointer; text-align: center;
+  }
+  .add-btn:active { background: var(--blue-bg); }
+  .winner-bar {
+    display: none;
+    background: var(--gold-bg);
+    border: 1px solid #c9a73a;
+    border-radius: var(--radius);
+    padding: 8px 12px; margin-bottom: 0.5rem; text-align: center;
+  }
+  .winner-bar .trophy { font-size: 18px; margin-bottom: 2px; }
+  .winner-bar .result { font-size: 14px; font-weight: 600; color: var(--gold); }
+  .winner-bar .scores { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .new-game-btn {
+    display: none; width: 100%; padding: 11px;
+    border-radius: var(--radius); border: none;
+    background: var(--green); color: #fff;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; text-align: center; margin-top: 0.4rem;
+  }
+  .new-game-btn:active { opacity: 0.85; }
+
+  /* Custom confirm overlay */
+  .overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,0.45);
+    align-items: center; justify-content: center;
+  }
+  .overlay.show { display: flex; }
+  .confirm-box {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 1.25rem 1rem 1rem;
+    width: 88%; max-width: 320px;
+    text-align: center;
+  }
+  .confirm-box p { font-size: 15px; color: var(--text); margin-bottom: 1rem; line-height: 1.4; }
+  .confirm-btns { display: flex; gap: 0.5rem; }
+  .confirm-btns button {
+    flex: 1; padding: 11px;
+    border-radius: var(--radius);
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .btn-cancel {
+    border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-muted);
+  }
+  .btn-confirm {
+    border: none;
+    background: var(--red); color: #fff;
+  }
+  .btn-cancel:active { background: var(--label-bg); }
+  .btn-confirm:active { opacity: 0.85; }
+</style>
+</head>
+<body>
+
+<header><h1>Canasta Score Sheet</h1></header>
+
+<main>
+  <table id="scoreTable">
+    <colgroup>
+      <col class="col-label">
+      <col class="col-we">
+      <col class="col-they">
+      <col class="col-dealer">
+    </colgroup>
+    <thead>
+      <tr>
+        <th></th>
+        <th class="th-we">We</th>
+        <th>They</th>
+        <th>Dealer</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+</main>
+
+<div class="footer">
+  <div class="winner-bar" id="winnerBar">
+    <div class="trophy">🏆</div>
+    <div class="result" id="winnerResult"></div>
+    <div class="scores" id="winnerScores"></div>
+  </div>
+  <button class="add-btn" id="addBtn" onclick="addSet()">+ Add set</button>
+  <button class="new-game-btn" id="newGameBtn" onclick="promptNewGame()">New Game</button>
+</div>
+
+<!-- Custom confirm dialog -->
+<div class="overlay" id="overlay">
+  <div class="confirm-box">
+    <p>Start a new game?<br>All scores will be cleared.</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel" onclick="closeOverlay()">Cancel</button>
+      <button class="btn-confirm" onclick="confirmNewGame()">Clear &amp; Start</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEALER = ['Left', 'Across', 'Right', 'Scorer'];
+const STORAGE_KEY = 'canasta_v2';
+const MIN_SETS = 8;
+const WIN_SCORE = 8500;
+
+function defaultState() {
+  return {
+    numSets: MIN_SETS,
+    weBase:       Array(MIN_SETS).fill(''),
+    theyBase:     Array(MIN_SETS).fill(''),
+    weCount:      Array(MIN_SETS).fill(''),
+    theyCount:    Array(MIN_SETS).fill(''),
+    weBaseNeg:    Array(MIN_SETS).fill(false),
+    theyBaseNeg:  Array(MIN_SETS).fill(false),
+    weCountNeg:   Array(MIN_SETS).fill(false),
+    theyCountNeg: Array(MIN_SETS).fill(false)
+  };
+}
+
+function load() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      ['weBaseNeg','theyBaseNeg','weCountNeg','theyCountNeg'].forEach(k => {
+        if (!parsed[k]) parsed[k] = Array(parsed.numSets).fill(false);
+      });
+      return parsed;
+    }
+  } catch(e) {}
+  return defaultState();
+}
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+let state = load();
+
+function getVal(field, i) {
+  const raw = state[field][i];
+  const absVal = (raw === '' || raw === null || raw === undefined) ? 0 : Math.abs(parseInt(raw) || 0);
+  return state[field + 'Neg'][i] ? -absVal : absVal;
+}
+
+function cumulativeTotal(team, upTo) {
+  let t = 0;
+  for (let i = 0; i <= upTo; i++) {
+    t += team === 'we'
+      ? getVal('weBase', i) + getVal('weCount', i)
+      : getVal('theyBase', i) + getVal('theyCount', i);
+  }
+  return t;
+}
+
+function hasData(team, i) {
+  return team === 'we'
+    ? (state.weBase[i] !== '' || state.weCount[i] !== '')
+    : (state.theyBase[i] !== '' || state.theyCount[i] !== '');
+}
+
+function fmt(v) { return v.toLocaleString('en-US'); }
+
+function totalClass(v) {
+  if (v > 0) return 'total-val pos';
+  if (v < 0) return 'total-val neg';
+  return 'total-val zero';
+}
+
+function inputCell(field, i) {
+  const isNeg = state[field + 'Neg'][i];
+  const val = state[field][i];
+  return `<div class="input-wrap">
+    <button class="sign-btn${isNeg ? ' is-neg' : ''}" data-neg="${field}Neg" data-i="${i}" type="button">${isNeg ? '−' : '+'}</button>
+    <input type="number" inputmode="numeric" min="0" value="${val}" data-field="${field}" data-i="${i}" class="${isNeg ? 'is-neg' : ''}" />
+  </div>`;
+}
+
+function render() {
+  const tbody = document.getElementById('tableBody');
+  const rows = [];
+  for (let i = 0; i < state.numSets; i++) {
+    const weT = cumulativeTotal('we', i);
+    const theyT = cumulativeTotal('they', i);
+    const weHas = hasData('we', i);
+    const theyHas = hasData('they', i);
+    const topClass = i > 0 ? 'set-top' : '';
+    const dealer = DEALER[i % 4];
+    rows.push(`
+      <tr class="${topClass}">
+        <td><div class="row-label">Base</div></td>
+        <td class="we-col">${inputCell('weBase', i)}</td>
+        <td>${inputCell('theyBase', i)}</td>
+        <td class="dealer-cell" rowspan="3">${dealer}</td>
+      </tr>
+      <tr>
+        <td><div class="row-label">Count</div></td>
+        <td class="we-col">${inputCell('weCount', i)}</td>
+        <td>${inputCell('theyCount', i)}</td>
+      </tr>
+      <tr class="total-row">
+        <td><div class="row-label">Total</div></td>
+        <td class="we-col"><div class="${totalClass(weT)}">${weHas ? fmt(weT) : ''}</div></td>
+        <td><div class="${totalClass(theyT)}">${theyHas ? fmt(theyT) : ''}</div></td>
+      </tr>
+    `);
+  }
+  tbody.innerHTML = rows.join('');
+
+  tbody.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('change', function() {
+      state[this.dataset.field][parseInt(this.dataset.i)] = this.value;
+      save();
+      render();
+    });
+  });
+
+  tbody.querySelectorAll('.sign-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const i = parseInt(this.dataset.i);
+      state[this.dataset.neg][i] = !state[this.dataset.neg][i];
+      save();
+      render();
+    });
+  });
+
+  checkWinner();
+}
+
+function checkWinner() {
+  const weF = cumulativeTotal('we', state.numSets - 1);
+  const theyF = cumulativeTotal('they', state.numSets - 1);
+  const weMax = Math.max(...Array.from({length: state.numSets}, (_, i) => cumulativeTotal('we', i)));
+  const theyMax = Math.max(...Array.from({length: state.numSets}, (_, i) => cumulativeTotal('they', i)));
+  const gameOver = weMax >= WIN_SCORE || theyMax >= WIN_SCORE;
+  const bar = document.getElementById('winnerBar');
+  const addBtn = document.getElementById('addBtn');
+  const newGameBtn = document.getElementById('newGameBtn');
+  if (gameOver) {
+    bar.style.display = 'block';
+    newGameBtn.style.display = 'block';
+    addBtn.style.display = 'none';
+    document.getElementById('winnerResult').textContent =
+      weF > theyF ? 'We win!' : theyF > weF ? 'They win!' : 'Tie game!';
+    document.getElementById('winnerScores').textContent =
+      'We ' + fmt(weF) + '  —  They ' + fmt(theyF);
+  } else {
+    bar.style.display = 'none';
+    newGameBtn.style.display = 'none';
+    addBtn.style.display = 'block';
+  }
+}
+
+function addSet() {
+  state.numSets++;
+  ['weBase','theyBase','weCount','theyCount'].forEach(f => state[f].push(''));
+  ['weBaseNeg','theyBaseNeg','weCountNeg','theyCountNeg'].forEach(f => state[f].push(false));
+  save();
+  render();
+  setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 100);
+}
+
+function promptNewGame() {
+  document.getElementById('overlay').classList.add('show');
+}
+
+function closeOverlay() {
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function confirmNewGame() {
+  closeOverlay();
+  state = defaultState();
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+  save();
+  render();
+  window.scrollTo(0, 0);
+}
+
+render();
+</script>
+</body>
+</html>
